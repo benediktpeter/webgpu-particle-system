@@ -76,7 +76,7 @@ struct SimulationParams {
     seed: vec4<f32>,
     maxSpawnCount: u32,
     useSpawnCap: u32,    // using u32 since boolean types are not mentioned in https://www.w3.org/TR/WGSL/#alignment-and-size
-    useAliasedSpawnCount: u32,
+    reserved: u32,
     mode: u32,   // 0: default, 1: snow,
     wind: vec4<f32>,  // w...intensity
     treeRadius: f32
@@ -84,9 +84,7 @@ struct SimulationParams {
 
 @binding(0) @group(0) var<storage, read_write> data : Particles;
 
-// spawnCounter and spawCounterNonAtomic are both bound to the same buffer to allow non-atomic access to the counter
 @binding(2) @group(0) var<storage, read_write> spawnCounter : atomic<u32>;
-@binding(3) @group(0) var<storage, read_write> spawnCounterNonAtomic : u32;
 
 @binding(1) @group(0) var<uniform> params : SimulationParams;
 
@@ -102,11 +100,7 @@ fn simulate(@builtin(global_invocation_id) GlobalInvocationID : vec3<u32>) {
 
     //reset expired particles
     var spawnLimitReached = false;
-    if(params.useAliasedSpawnCount == 0){
-        spawnLimitReached = params.useSpawnCap != 0 && atomicLoad(&spawnCounter) >= params.maxSpawnCount;
-    } else {
-        spawnLimitReached = params.useSpawnCap != 0 && spawnCounterNonAtomic >= params.maxSpawnCount;
-    }
+    spawnLimitReached = params.useSpawnCap != 0 && atomicLoad(&spawnCounter) >= params.maxSpawnCount;
 
     if (particle.lifetime <= 0 && !spawnLimitReached) {
 

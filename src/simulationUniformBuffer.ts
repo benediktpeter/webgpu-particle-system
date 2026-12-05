@@ -16,8 +16,7 @@ export class SimulationUniformBuffer {
     private readonly RAND_SEED_OFFSET = this.INITIAL_VELOCITY_OFFSET + 4;
     private readonly MAX_SPAWN_COUNT_OFFSET = this.RAND_SEED_OFFSET + 24;
     private readonly USE_SPAWN_CAP_OFFSET = this.MAX_SPAWN_COUNT_OFFSET + 4;
-    private readonly USE_ALIASING_SPAWN_CAP_OFFSET = this.USE_SPAWN_CAP_OFFSET + 4;
-    private readonly MODE_OFFSET = this.USE_ALIASING_SPAWN_CAP_OFFSET + 4;
+    private readonly MODE_OFFSET = this.USE_SPAWN_CAP_OFFSET + 8;
     private readonly WIND_OFFSET = this.MODE_OFFSET + 4;
     private readonly TREE_RADIUS_OFFSET = this.WIND_OFFSET + 4*4;
 
@@ -78,10 +77,6 @@ export class SimulationUniformBuffer {
 
     public setUseSpawnCap(useSpawnCap: boolean) : void {
         this._device.queue.writeBuffer(this._uniformBuffer, this.USE_SPAWN_CAP_OFFSET, Uint32Array.of(useSpawnCap ? 1 : 0));
-    }
-
-    public setUseSpawnCapAliasing(useAliasing: boolean) : void {
-        this._device.queue.writeBuffer(this._uniformBuffer, this.USE_ALIASING_SPAWN_CAP_OFFSET, Uint32Array.of(useAliasing ? 1 : 0));
     }
 
     public setTreeRadius(treeRadius: number) : void {

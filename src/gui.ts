@@ -24,7 +24,6 @@ export class ParticleGUI {
         particleBrightness: 0.2,
 
         useSpawnCap: true,
-        useBufferAliasing: true,
 
         texture: "circle_05.png",
 
@@ -64,7 +63,6 @@ export class ParticleGUI {
 
         this.gui.add(this._guiData, "vertexPulling");
         this.gui.add(this._guiData, "useSpawnCap");
-        this.gui.add(this._guiData, "useBufferAliasing");
 
         this.gui.add(this._guiData, "particleHeight");
         this.gui.add(this._guiData, "particleWidth");
