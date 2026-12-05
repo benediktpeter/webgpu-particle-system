@@ -26,6 +26,30 @@ export class TimeStamps {
         });
     }
 
+    public validatePassTimestampWrites(): void {
+        const timestampWrites: any = this.getPassTimestampWrites(0, 1);
+        const commandEncoder = this._device.createCommandEncoder();
+        commandEncoder.beginComputePass({timestampWrites}).end();
+
+        const texture = this._device.createTexture({
+            size: {width: 1, height: 1},
+            format: "rgba8unorm",
+            usage: GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+        try {
+            commandEncoder.beginRenderPass({
+                colorAttachments: [{
+                    view: texture.createView(),
+                    loadOp: "clear",
+                    storeOp: "discard",
+                }],
+                timestampWrites,
+            }).end();
+        } finally {
+            texture.destroy();
+        }
+    }
+
     public async getWholeBuffer() : Promise<ArrayBuffer>{
         const size = this._queryBuffer.size;
         const gpuReadBuffer = this._device.createBuffer({size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
@@ -53,8 +77,12 @@ export class TimeStamps {
         return result;
     }
 
-    public writeTimestamp(commandEncoder: GPUCommandEncoder, queryIndex: number = 0) {
-        commandEncoder.writeTimestamp(this.querySet, queryIndex);
+    public getPassTimestampWrites(beginningOfPassWriteIndex: number, endOfPassWriteIndex: number) {
+        return {
+            querySet: this.querySet,
+            beginningOfPassWriteIndex,
+            endOfPassWriteIndex
+        };
     }
 
     public resolveQuerySet(commandEncoder : GPUCommandEncoder){

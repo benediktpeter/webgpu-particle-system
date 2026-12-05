@@ -92,6 +92,7 @@ export class Renderer {
             // If timestamp queries are not allowed in the browser, this will throw an exception
             this.device = await adapter.requestDevice(deviceDescriptor);
             this.timestamps = new TimeStamps(this.device);
+            this.timestamps.validatePassTimestampWrites();
             this.timestampsQueriesAllowed = true;
 
             // make the benchmark div visible if timestamp queries are possible
@@ -110,7 +111,9 @@ export class Renderer {
             };
 
         } catch (error) {
-            console.log("Timestamp queries not supported by this browser.")
+            console.warn("Timestamp queries are unavailable; benchmarking is disabled.", error);
+            this.timestamps = undefined;
+            this.timestampsQueriesAllowed = false;
             this.device = null;
         } finally {
             // if timestamp queries are not available, request the device without requiring timestamp-queries
@@ -378,19 +381,23 @@ export class Renderer {
 
         // render
         const commandEncoder = this.device.createCommandEncoder();
-        if(this.timestamps) {
-            this.timestamps.writeTimestamp(commandEncoder, 2);
-        }
         const textureView = this.context.getCurrentTexture().createView();
 
-        const renderPass = commandEncoder.beginRenderPass({
+        const renderPassDescriptor: any = {
             colorAttachments: [{
                 view: textureView,
                 clearValue: {r: 0.1, g: 0.170, b: 0.250, a: 1.0}, //background color
                 loadOp: 'clear',
                 storeOp: 'store'
             }]
-        });
+        };
+        if (this.timestamps) {
+            renderPassDescriptor.timestampWrites = this.timestamps.getPassTimestampWrites(
+                TimeStamps.START_RENDER_IDX,
+                TimeStamps.END_RENDER_IDX
+            );
+        }
+        const renderPass = commandEncoder.beginRenderPass(renderPassDescriptor);
         if (!this.particleSystem) {
             throw new Error("particle system not setup");
         }
@@ -415,7 +422,6 @@ export class Renderer {
             renderPass.end();
         }
         if(this.timestamps) {
-            this.timestamps?.writeTimestamp(commandEncoder,3);
             this.timestamps.resolveQuerySet(commandEncoder);
         }
 

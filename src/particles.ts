@@ -18,7 +18,6 @@ export class Particles {
     private _gravity: vec3 = [0,-1,0]
     private _maxNumParticlesSpawnPerSecond: number = 80;
     private _useSpawnCap: boolean = true;
-    private _useBufferAliasing: boolean = true;
     private _mode: string = "default";
     private _speedFactor: number = 1;
     private _treeRadius: number = 1;
@@ -116,14 +115,6 @@ export class Particles {
                         offset: 0,
                         size: this._spawnCounterBuffer?.size
                     }
-                },
-                {
-                    binding: 3,
-                    resource: {
-                        buffer: this._spawnCounterBuffer,
-                        offset: 0,
-                        size: this._spawnCounterBuffer?.size
-                    }
                 }
             ]
         }
@@ -168,7 +159,6 @@ export class Particles {
 
         buffer?.setMaxSpawnCount(Math.floor( this._spawnsPerSecond * deltaTime * this._speedFactor) + 1);
         buffer?.setUseSpawnCap(this._useSpawnCap && this._spawnsPerSecond != 0);
-        buffer?.setUseSpawnCapAliasing(this._useBufferAliasing);
 
         this._spawned += toSpawn;
         if(this._toggle > 1.0){
@@ -180,13 +170,18 @@ export class Particles {
 
         // compute pass
         const commandEncoder = this._device.createCommandEncoder();
-        this._timestamps?.writeTimestamp(commandEncoder,0);
-        const passEncoder = commandEncoder.beginComputePass();
+        const computePassDescriptor: any = {};
+        if (this._timestamps) {
+            computePassDescriptor.timestampWrites = this._timestamps.getPassTimestampWrites(
+                TimeStamps.START_COMPUTE_IDX,
+                TimeStamps.END_COMPUTE_IDX
+            );
+        }
+        const passEncoder = commandEncoder.beginComputePass(computePassDescriptor);
         passEncoder.setPipeline(this._simulationPipeline);
         passEncoder.setBindGroup(0, this._simulationBindGroup)
         passEncoder.dispatchWorkgroups(Math.ceil(this._numParticles / 256))
         passEncoder.end();
-        this._timestamps?.writeTimestamp(commandEncoder,1);
 
         this._device.queue.submit([commandEncoder.finish()])
     }
@@ -196,7 +191,6 @@ export class Particles {
         this._minParticleLifetime = gui.guiData.minParticleLifetime;
         this._maxParticleLifetime = gui.guiData.maxParticleLifetime;
         this._useSpawnCap = gui.guiData.useSpawnCap;
-        this._useBufferAliasing = gui.guiData.useBufferAliasing;
         this._mode = gui.guiData.mode;
         this._originPos = vec3.fromValues(0, gui.guiData.spawnY, 0);
         this._speedFactor = gui.guiData.speedFactor;
